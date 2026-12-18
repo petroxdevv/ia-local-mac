@@ -1,0 +1,217 @@
+Clave: A = 4 bits, B = 3 bits
+
+===== PREGUNTA 1 =====
+--- Respuesta A ---
+## Respuesta: 8 días
+
+**Razonamiento:**
+
+El avance neto es de **1 metro por día completo** (3 sube − 2 resbala), pero hay una trampa: el último día no resbala, porque ya ha salido.
+
+- Al final de cada noche, el caracol está a la altura: noche 1 → 1 m, noche 2 → 2 m, … noche 7 → 7 m.
+- Al **día 8** empieza a 7 metros y sube 3 → llega a los **10 metros** y sale del pozo antes de que caiga la noche.
+
+**Clave:** el error típico es dividir 10 ÷ 1 = 10 días. Hay que contar los días parciales: el caracol necesita llegar a 10 m durante un día de ascenso, y eso ocurre el día 8.
+
+--- Respuesta B ---
+**Respuesta: 8 días.**
+
+Razonamiento: cada ciclo día‑noche avanza solo **+1 m** (sube 3, baja 2). Pero el último día no resbala, porque ya salió.
+
+- Al final de la noche 7 ha avanzado **7 metros**.
+- El día 8 sube sus 3 metros → llega a **10 metros** y sale del pozo antes de que caiga la noche.
+
+La clave es no dividir simplemente 10 ÷ 1 = 10 días: hay que comprobar el tramo final, donde el caracol cubre los últimos metros sin volver a resbalar.
+
+===== PREGUNTA 2 =====
+--- Respuesta A ---
+## El fallo: un error clásico de índice (`off-by-one`)
+
+El problema está en la condición del bucle:
+
+```javascript
+for (let i = 0; i <= numeros.length; i++) {
+//                  ↑ aquí sobra el "="
+```
+
+En JavaScript los arrays empiezan en índice `0`, por lo que los índices válidos van de `0` a `numeros.length - 1`. Al usar `<=`, el bucle itera una vez de más y accede a `numeros[numeros.length]`, que es `undefined`.
+
+### ¿Por qué da `NaN` y no un error?
+
+```javascript
+suma += undefined;  // 0 + undefined → NaN
+```
+
+Y `NaN` se propaga: una vez que `suma` es `NaN`, todas las sumas siguientes también lo son. El resultado es que **la función siempre devuelve `NaN`**, con cualquier array que le pases.
+
+```javascript
+media([1, 2, 3]); // NaN  ❌
+```
+
+## La solución
+
+Simplemente cambia `<=` por `<`:
+
+```javascript
+function media(numeros) {
+  let suma = 0;
+  for (let i = 0; i < numeros.length; i++) {
+    suma += numeros[i];
+  }
+  return suma / numeros.length;
+}
+
+media([1, 2, 3]); // 2 ✅
+```
+
+## Alternativas más robustas
+
+Evitas este tipo de error usando iteración basada en valores en lugar de índices:
+
+```javascript
+// Con for...of
+function media(numeros) {
+  let suma = 0;
+  for (const n of numeros) suma += n;
+  return suma / numeros.length;
+}
+
+// Con reduce
+const media = numeros => numeros.reduce((acc, n) => acc + n, 0) / numeros.length;
+```
+
+## Un fallo secundario que conviene cubrir
+
+Aunque arregles el `<=`, la función sigue devolviendo `NaN` con un array vacío, porque `0 / 0` es `NaN`. Si es un caso posible en tu código, añade una guarda:
+
+```javascript
+function media(numeros) {
+  if (numeros.length === 0) return 0; // o null, o lanzar un error
+  return numeros.reduce((acc, n) => acc + n, 0) / numeros.length;
+}
+```
+
+**Truco para detectarlo en el futuro:** si al depurar ves `NaN` en una suma, casi siempre significa que hay un `undefined` o `null` involucrado. Poner ` debugger;` o un `console.log(numeros[i], i)` dentro del bucle lo revela al instante.
+
+--- Respuesta B ---
+## El fallo
+
+El bucle usa `i <= numeros.length` en lugar de `i < numeros.length`, por lo que **hace una iteración de más** con `i === numeros.length`. En ese índice no existe ningún elemento, así que `numeros[i]` es `undefined`:
+
+```javascript
+suma += undefined;  // → suma se convierte en NaN
+```
+
+Y como cualquier operación aritmética con `NaN` devuelve `NaN`, el resultado final siempre es `NaN`:
+
+```javascript
+media([1, 2, 3]);   // devuelve NaN (debería ser 2)
+media([]);          // NaN (0 / 0)
+```
+
+## La solución
+
+Cambiar la condición del bucle:
+
+```javascript
+function media(numeros) {
+  let suma = 0;
+  for (let i = 0; i < numeros.length; i++) {   // ← antes era <=
+    suma += numeros[i];
+  }
+  return suma / numeros.length;
+}
+
+media([1, 2, 3]);   // 2 ✅
+```
+
+## Versión más robusta (opcional)
+
+Además del error principal, hay un caso límite: con un array vacío la división `0 / 0` devuelve `NaN`. Conviene decidir qué comportamiento quieres y validar los datos:
+
+```javascript
+function media(numeros) {
+  if (!Array.isArray(numeros)) {
+    throw new TypeError('media() espera un array');
+  }
+  if (numeros.length === 0) return NaN; // o 0, según tu criterio
+
+  const suma = numeros.reduce((acc, n) => acc + n, 0);
+  return suma / numeros.length;
+}
+```
+
+O, si prefieres evitar el bucle explícito y filtrar valores no numéricos:
+
+```javascript
+const media = (numeros) => {
+  const validos = numeros.filter(n => typeof n === 'number' && Number.isFinite(n));
+  if (validos.length === 0) return NaN;
+  return validos.reduce((a, b) => a + b, 0) / validos.length;
+};
+```
+
+**Regla general:** los índices de un array JavaScript van de `0` a `length - 1`, así que la condición correcta siempre es `i < numeros.length`.
+
+===== PREGUNTA 3 =====
+--- Respuesta A ---
+## Gancho (0-5 seg)
+
+"Tus fotos, tus vídeos y tus recuerdos importantes están en un cacharro de 200 euros que se cae cinco veces al día. Hoy te cuento por qué un NAS en casa te cambia la vida."
+
+## Pista 1 — Dejas de pagar un alquiler (5-20 seg)
+
+"Con la nube pagas cada mes para siempre. Con un NAS pagas una vez y punto. Dos discos duros de 4 TB y ya tienes un par de años de margen antes de pensar en ampliar. Haz las cuentas: en dos años te sale más barato que lo que llevas tirado en suscripciones."
+
+## Pista 2 — Copias de seguridad sin pensarlo (20-32 seg)
+
+"El día que cambies de móvil vas a perder fotos que creías tener a salvo. El NAS se lleva solas las fotos del móvil, los documentos del portátil y los vídeos de los peques, en automático y sin que tú muevas un dedo."
+
+## Pista 3 — Tu cine en casa, sin depender de nadie (32-45 seg)
+
+"Montas Plex o Jellyfin y tienes tus pelis y tus series en la tele del salón. Y sobre todo: se quedan donde tú decides. Nada de que te quiten una película de encima la semana que la estás viendo con la familia."
+
+## Pista 4 — Acceso desde cualquier sitio (45-55 seg)
+
+"Fuente de casa, en el curro, en la playa: todo lo tuyo accesible desde el móvil, sin colgar nada en servicios de terceros. Y de paso te cargas el advertising de toda la red de casa con un Pi-hole."
+
+## Cierre (55-60 seg)
+
+"No es un capricho de informático. Es tu disco duro grande, tu copia de seguridad y tu servidor, todo en el mismo cacharro silencioso del rincón. Si quieres, te dejo en los comentarios los tres modelos con los que suelo empezar."
+
+--- Respuesta B ---
+## Gancho (0-7 s)
+
+"Tu móvil te lleva dos años avisando de que la memoria está llena. Y lo que haces cada vez es pagar 3 euros al mes para no tocarlo. Yo he hecho las cuentas y eso no tiene sentido."
+
+*(Alternativa más emocional: "Perdí medio año de fotos de mi hijo en un móvil que se cayó al agua. Nunca supe dónde estaban esas imágenes. Desde entonces, todo va a casa.")*
+
+## Pista 1 (7-20 s): Se acabó el aviso de almacenamiento
+
+"Un NAS es un disco en tu casa que tu móvil y tu portátil usan como si fuera iCloud, pero sin factura mensual. Fotos, vídeos pesados y copias automáticas del trabajo se van apilando ahí solos. Y lo importante: versionado. Si alguien borra o te roban el portátil, recuperas el archivo de hace tres días en un clic."
+
+## Pista 2 (20-33 s): Tu Netflix sin anuncios
+
+"Con un Jellyfin o Plex montas tu propio catálogo: pelis, series y música donde las tengas. Lo ves desde la tele del salón, el móvil o el portátil, con carátulas y todo. Sin publicidad, sin que te suban el precio en enero y sin depender de que algo siga disponible en una plataforma."
+
+## Pista 3 (33-45 s): Acceso desde fuera, con tus reglas
+
+"Y no es solo para casa. Dejas el NAS en tu salón y entras desde cualquier sitio: albums compartidos con la familia, los documentos del seguro, el vídeo de las vacaciones que ya nadie tiene porque está en tres móviles distintos. Todo pasa por tu conexión, no por la de un tercero."
+
+## Pista 4 (45-58 s): Se paga solo
+
+"Un NAS decente te cuesta lo que dos o tres años de nube y suscripciones varias. Después es un cacharrito que se queda ahí, actualizándolo tú cuando quieres, sin publicidad, sin escaneo nada y sin que nadie decida qué puedes ver."
+
+## Cierre (58-60 s)
+
+"Si estás harto de pagar por algo que es tuyo, cuéntame en los comentarios qué guardarías primero."
+
+**Nota de ritmo:** son unas 170 palabras, el equivalente a 58-62 segundos hablado con energía. Si te quedas largo, recorta la Pista 3, no toques el gancho ni el precio final.
+
+===== PREGUNTA 4 =====
+--- Respuesta A ---
+{"nombre": "Python", "creador": "Guido van Rossum", "año": 1991}
+
+--- Respuesta B ---
+{"nombre": "Python", "creador": "Guido van Rossum", "año": 1991}
+
